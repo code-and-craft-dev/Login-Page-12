@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lamp Login — Minimal</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090908;
+      --panel: #131210;
+      --line: rgba(255, 248, 236, 0.09);
+      --text: #f2efe9;
+      --muted: rgba(242, 239, 233, 0.56);
+      --core: 255, 241, 206;
+      --mid: 242, 178, 76;
+      --outer: 196, 114, 28;
+      --btn: #e5a94c;
+      --pull-y: 0px;
+    }
+    .scene[data-temp="2700k"] { --core: 255, 246, 224; --mid: 245, 202, 122; --outer: 196, 142, 62; --btn: #ebd096; }
+    .scene[data-temp="4800k"] { --core: 242, 248, 255; --mid: 184, 212, 244; --outer: 94, 136, 186; --btn: #c9def5; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    .scene {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      background: var(--bg);
+      transition: background 600ms ease;
+    }
+    .scene[data-lamp="on"] {
+      background: radial-gradient(ellipse 55% 60% at 30% 46%, rgba(var(--outer), 0.24), #0e0b08 50%, #080706);
+    }
+    .mood-btn {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(20, 19, 17, 0.85);
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .mood-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgb(var(--mid));
+      box-shadow: 0 0 8px rgba(var(--mid), 0.7);
+    }
+    .stage {
+      width: 100%;
+      max-width: 820px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      align-items: center;
+      gap: 48px;
+    }
+    .lamp {
+      position: relative;
+      width: 240px;
+      height: 350px;
+      margin: 0 auto;
+    }
+    .shade {
+      position: relative;
+      width: 176px;
+      height: 92px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #272521, #171614);
+      clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+      z-index: 4;
+    }
+    .bulb {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      width: 34px;
+      height: 44px;
+      transform: translateX(-50%);
+      border-radius: 50% 50% 45% 45%;
+      background: rgba(120, 112, 100, 0.28);
+      z-index: 3;
+      transition: background 280ms ease, box-shadow 360ms ease;
+    }
+    .scene[data-lamp="on"] .bulb {
+      background: radial-gradient(circle, rgb(var(--core)) 20%, rgb(var(--mid)));
+      box-shadow: 0 0 36px rgba(var(--mid), 0.85), 0 0 90px rgba(var(--outer), 0.45);
+    }
+    .cone {
+      position: absolute;
+      top: 88px;
+      left: 50%;
+      width: 300px;
+      height: 260px;
+      transform: translateX(-50%);
+      clip-path: polygon(26% 0%, 74% 0%, 100% 100%, 0% 100%);
+      background: linear-gradient(180deg, rgba(var(--core), 0.36), rgba(var(--mid), 0.14) 50%, transparent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 420ms ease;
+    }
+    .scene[data-lamp="on"] .cone { opacity: 1; }
+    .cord-wrap {
+      position: absolute;
+      top: 90px;
+      right: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: grab;
+      touch-action: none;
+      z-index: 5;
+      transform: translateY(var(--pull-y));
+      transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cord-line {
+      width: 2px;
+      height: 68px;
+      background: repeating-linear-gradient(180deg, #dfcaa6 0 3px, #5a452d 3px 6px);
+    }
+    .cord-knob {
+      width: 14px;
+      height: 18px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #ffecbb, #8d6e42 65%, #3d2a14);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+    }
+    .cord-hint {
+      margin-top: 8px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      transition: opacity 250ms ease;
+    }
+    .scene[data-lamp="on"] .cord-hint { opacity: 0; }
+    .stem {
+      width: 14px;
+      height: 210px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #1b1a17, #3a352c 45%, #171614);
+      position: relative;
+      z-index: 2;
+    }
+    .base {
+      width: 148px;
+      height: 24px;
+      margin: 0 auto;
+      border-radius: 8px 8px 4px 4px;
+      background: linear-gradient(180deg, #2d2a24, #141311);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 32px 28px;
+      opacity: 0.14;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 420ms ease, transform 460ms cubic-bezier(0.16, 1, 0.3, 1), border-color 420ms ease;
+    }
+    .scene[data-lamp="on"] .panel {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      border-color: rgba(var(--mid), 0.22);
+    }
+    h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
+    .subtitle { font-size: 13.5px; color: var(--muted); margin: 6px 0 22px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 250, 242, 0.04);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus { border-color: rgba(var(--mid), 0.65); }
+    .submit-btn {
+      width: 100%;
+      height: 42px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 10px;
+      background: var(--btn);
+      color: #150e05;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .status { min-height: 18px; margin-top: 12px; font-size: 12.5px; color: rgb(var(--mid)); }
+    .switch-row { margin-top: 16px; font-size: 13px; color: var(--muted); text-align: center; }
+    .switch-btn {
+      border: none;
+      background: none;
+      color: var(--text);
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    @media (max-width: 720px) {
+      .stage { grid-template-columns: 1fr; gap: 24px; }
+      .lamp { height: 290px; }
+      .stem { height: 155px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene" data-lamp="off" data-temp="2200k">
+    <button type="button" class="mood-btn" id="moodBtn">
+      <span class="mood-dot"></span>
+      <span id="moodLabel">Amber 2200K</span>
+    </button>
+    <div class="stage">
+      <div class="lamp">
+        <div class="shade"></div>
+        <div class="bulb"></div>
+        <div class="cone"></div>
+        <div class="cord-wrap" id="cord" role="button" tabindex="0" aria-label="Pull cord to toggle lamp" aria-pressed="false">
+          <div class="cord-line"></div>
+          <div class="cord-knob"></div>
+          <span class="cord-hint">Pull cord</span>
+        </div>
+        <div class="stem"></div>
+        <div class="base"></div>
+      </div>
+      <section class="panel" id="panel" aria-label="Sign in form" inert>
+        <h1 id="title">Sign in</h1>
+        <p class="subtitle">Pull the cord to turn the lamp on or off.</p>
+        <form id="form" novalidate>
+          <div class="field">
+            <label for="email">Email address</label>
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="At least 6 characters" autocomplete="current-password">
+          </div>
+          <button type="submit" class="submit-btn" id="submitBtn">Sign in</button>
+          <p class="status" id="status" aria-live="polite"></p>
+        </form>
+        <p class="switch-row">
+          <span id="switchText">No account yet?</span>
+          <button type="button" class="switch-btn" id="switchBtn">Create account</button>
+        </p>
+      </section>
+    </div>
+  </main>
+  <script>
+    const scene = document.getElementById('scene');
+    const cord = document.getElementById('cord');
+    const panel = document.getElementById('panel');
+    const moodBtn = document.getElementById('moodBtn');
+    const moodLabel = document.getElementById('moodLabel');
+    const form = document.getElementById('form');
+    const title = document.getElementById('title');
+    const submitBtn = document.getElementById('submitBtn');
+    const switchText = document.getElementById('switchText');
+    const switchBtn = document.getElementById('switchBtn');
+    const status = document.getElementById('status');
+    const moods = [
+      { id: '2200k', label: 'Amber 2200K' },
+      { id: '2700k', label: 'Tungsten 2700K' },
+      { id: '4800k', label: 'Daylight 4800K' }
+    ];
+    let lampOn = false;
+    let isSignup = false;
+    let moodIndex = 0;
+    let dragging = false;
+    let startY = 0;
+    let pullDist = 0;
+
+    function toggleLamp() {
+      lampOn = !lampOn;
+      scene.dataset.lamp = lampOn ? 'on' : 'off';
+      cord.setAttribute('aria-pressed', String(lampOn));
+      lampOn ? panel.removeAttribute('inert') : panel.setAttribute('inert', '');
+    }
+
+    cord.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      startY = e.clientY;
+      pullDist = 0;
+      cord.style.transition = 'none';
+      cord.setPointerCapture(e.pointerId);
+    });
+    cord.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      pullDist = Math.max(0, Math.min(46, e.clientY - startY));
+      scene.style.setProperty('--pull-y', `${pullDist}px`);
+    });
+    cord.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      cord.style.transition = '';
+      scene.style.setProperty('--pull-y', '0px');
+      if (pullDist > 16 || pullDist < 6) toggleLamp();
+    });
+    cord.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleLamp();
+      }
+    });
+    moodBtn.addEventListener('click', () => {
+      moodIndex = (moodIndex + 1) % moods.length;
+      scene.dataset.temp = moods[moodIndex].id;
+      moodLabel.textContent = moods[moodIndex].label;
+    });
+    switchBtn.addEventListener('click', () => {
+      isSignup = !isSignup;
+      title.textContent = isSignup ? 'Create account' : 'Sign in';
+      submitBtn.textContent = isSignup ? 'Create account' : 'Sign in';
+      switchText.textContent = isSignup ? 'Already have an account?' : 'No account yet?';
+      switchBtn.textContent = isSignup ? 'Sign in' : 'Create account';
+      status.textContent = '';
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email.includes('@')) {
+        status.textContent = 'Enter a valid email address.';
+        return;
+      }
+      if (password.length < 6) {
+        status.textContent = 'Password must be at least 6 characters.';
+        return;
+      }
+      status.textContent = isSignup ? 'Demo account ready.' : 'Demo sign-in complete.';
+    });
+  </script>
+</body>
+</html>
